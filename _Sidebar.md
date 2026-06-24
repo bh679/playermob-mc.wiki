@@ -9,6 +9,7 @@
 **No-code (datapacks)**
 - [[Custom Skins]]
 - [[Spawning and NBT]]
+- [[Natural Spawning]]
 
 **Java API**
 - [[Personality System]]

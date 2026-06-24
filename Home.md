@@ -48,6 +48,9 @@ Pick the tier that matches how deep you want to go. Everything in tier 1 works
   datapack. No Java, no rebuild.
 - **[[Spawning and NBT]]** — `/summon` and spawn-egg reference: configure
   personality, skin, equipment, and door behaviour via NBT.
+- **[[Natural Spawning]]** — opt-in wild spawning: a PlayerMob spawns *alongside*
+  wild mobs (off by default), tuned via `config/playermob.properties` and the
+  `/playermob naturalspawn` commands.
 
 ### 2 · Java API (mods that depend on PlayerMob)
 - **[[Developer Setup]]** — clone, build, and declare a dependency on PlayerMob.
