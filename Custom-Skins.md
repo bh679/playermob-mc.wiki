@@ -1,8 +1,15 @@
-# Custom Skins (Datapack)
+# Custom Skins
 
-PlayerMob loads its real-player skins from datapack JSON, using the same mechanism
-vanilla uses for loot tables and recipes. **You can add skins with a datapack — no
-Java, no rebuild, no resource pack.**
+PlayerMob loads its real-player skins from datapack JSON, using the same mechanism vanilla uses for
+loot tables and recipes. **You can add skins with a datapack — no Java, no rebuild, no resource
+pack.** There are three ways to grow the pool:
+
+- **[Datapack — by texture URL](#option-a--by-texture-url)** (the original format).
+- **[Datapack — by player name](#option-b--by-player-name-auto-resolve)** *(new)* — just name a player; PlayerMob
+  resolves their skin for you.
+- **[`/playermob summon`](#pinning-a-skin-in-game)** — spawn a single mob wearing a named player's skin.
+
+Modders can also feed skins in programmatically — see [For mod developers](#for-mod-developers).
 
 ---
 
@@ -12,8 +19,13 @@ Java, no rebuild, no resource pack.**
    ```
    data/<your_namespace>/playermob_skins/<any_name>.json
    ```
-2. Give it a display name, a Mojang texture URL, and (optionally) a model:
+2. Point it at a skin in **one** of two ways:
    ```json
+   // by player name — PlayerMob resolves the skin (and arm model) automatically
+   { "displayName": "Notch", "playerName": "Notch" }
+   ```
+   ```json
+   // or by pre-resolved Mojang texture URL (the original format)
    {
      "displayName": "Steve The Builder",
      "textureUrl": "http://textures.minecraft.net/texture/fd82a31be355fae3842af8a66a208df602230a0fc748c7453e491e08377eb4c2",
@@ -22,8 +34,8 @@ Java, no rebuild, no resource pack.**
    ```
 3. Load the datapack and run `/reload`. New PlayerMobs can now roll your skin.
 
-That's it. Each JSON file is one skin entry; drop in as many as you like. The file
-name only matters for log lines — it's the JSON contents that count.
+That's it. Each JSON file is one skin entry; drop in as many as you like. The file name only matters
+for log lines — it's the JSON contents that count.
 
 ---
 
@@ -31,12 +43,68 @@ name only matters for log lines — it's the JSON contents that count.
 
 | Field | Required | Type | Notes |
 |---|---|---|---|
-| `displayName` | ✅ | non-blank string | Informational only — never rendered in-game. Use it to document which player/skin this is. |
-| `textureUrl` | ✅ | non-blank string | A Mojang skin texture URL, `http://textures.minecraft.net/texture/<hash>`. See below. |
-| `model` | ❌ | `"wide"` or `"slim"` | Defaults to `"wide"`. **See the wide/slim caveat below.** |
+| `displayName` | ✅ | non-blank string | Informational only — never rendered in-game. Documents which player/skin this is. |
+| `textureUrl` | ⬥ one of | non-blank string | A Mojang texture URL, `http://textures.minecraft.net/texture/<hash>`. Used verbatim, no network. |
+| `playerName` | ⬥ one of | non-blank string | A Minecraft username **or** UUID. Resolved to that player's current skin at load time. |
+| `model` | ❌ | `"wide"` or `"slim"` | Arm variant. For a `textureUrl` entry it defaults to `"wide"`. For a `playerName` entry it is **auto-detected** from the resolved skin unless you set it explicitly. |
 
-A blank or malformed entry is **skipped with a `WARN` log line — it does not break
-the reload**, so one bad file won't wipe out the rest of the pack.
+⬥ **An entry must have either `textureUrl` or `playerName`** (you may include both — the URL wins and
+no resolution happens). An entry with neither, or a blank value, is **skipped with a `WARN` log line —
+it does not break the reload**, so one bad file won't wipe out the rest of the pack.
+
+---
+
+## Option A — by texture URL
+
+The `textureUrl` is the pre-resolved, content-hashed URL Mojang's CDN serves a skin PNG from — e.g.:
+
+```
+http://textures.minecraft.net/texture/fd82a31be355fae3842af8a66a208df602230a0fc748c7453e491e08377eb4c2
+```
+
+These URLs are **immutable** (the hash *is* the content), so a URL entry never touches the network at
+runtime. Obtain one by:
+
+- Decoding the base64 `textures` property from a profile
+  (`https://sessionserver.mojang.com/session/minecraft/profile/<uuid>?unsigned=false`), or
+- Using any "Minecraft skin URL" lookup tool/site, or
+- Pointing it at any publicly-hosted 64×64 skin PNG that Mojang's texture server serves (custom skins
+  work, not just real players').
+
+---
+
+## Option B — by player name (auto-resolve)
+
+Don't want to hunt down a texture hash? Just give a **`playerName`**:
+
+```json
+{ "displayName": "The Notch", "playerName": "Notch" }
+```
+
+On load (and on every `/reload`), PlayerMob resolves the name to that player's current skin — the same
+way vanilla bakes a skin into a `player_head`:
+
+1. **name → UUID** via the server's name cache (this is what `usercache.json` persists), then
+2. **UUID → skin URL + arm model** via the session service.
+
+The resolved URL is then folded into the same pool as Option A. A UUID works in place of a username,
+too. **The arm model (wide/slim) is detected for you** — omit `model` and you'll get the right arms; set
+it only to force a variant.
+
+Resolution is **asynchronous, off the server thread, and cached** for the session, so it never stalls a
+reload or a spawn. Practical implications:
+
+- **A name entry isn't in the pool until it resolves** (usually a fraction of a second). Early spawns
+  just won't roll it yet.
+- **Snapshot semantics.** Like a URL, a resolved skin is a snapshot taken when it resolved — it won't
+  follow a later skin change until the next server start / `/reload`.
+- **Online lookup required.** Resolving a name needs internet access from the server (it queries
+  Mojang). If the name is unknown or the server is offline, the entry is simply dropped from the pool
+  (logged), and nothing else is affected. URL entries (Option A) never need the network — prefer them
+  for fully-offline packs.
+- **Be reasonable with counts.** Mojang's name→UUID API is rate-limited. A few dozen names per pack is
+  fine; thousands in one reload is not. The result is cached, so a name is only looked up once per
+  session.
 
 ---
 
@@ -44,62 +112,85 @@ the reload**, so one bad file won't wipe out the rest of the pack.
 
 Every PlayerMob rolls its look once, at spawn. There are **two** skin systems:
 
-1. **Bundled vanilla skins** — the 9 default Minecraft player skins
-   (`PlayerMobEntity.SKIN_COUNT = 9`). Every mob always rolls one of these as its
-   base (and as a safe fallback for old clients).
-2. **Datapack URL skins** — the entries you add here, pooled in
-   `PlayerMobSkinRegistry`.
+1. **Bundled vanilla skins** — the 9 default Minecraft player skins (`SKIN_COUNT = 9`). Every mob always
+   rolls one of these as its base (and as a safe fallback for old clients).
+2. **Datapack / resolved / mod skins** — the entries you add here, pooled in `PlayerMobSkinRegistry`.
 
-With probability **~30 %** (`URL_SKIN_CHANCE = 0.30f`) a freshly-spawned mob
-*overrides* its bundled skin with a random URL skin from the registry; the other
-**~70 %** keep a vanilla default. So most mobs read as "a player" at a glance, with
-recognisable custom skins as the occasional standout.
+With probability **~40 %** (`URL_SKIN_CHANCE = 0.40f`) a freshly-spawned mob *overrides* its bundled
+skin with a random entry from the registry; the other **~60 %** keep a vanilla default. So most mobs
+read as "a player" at a glance, with recognisable custom skins as the occasional standout.
 
-> If the registry is **empty**, the 30 % roll is skipped entirely and every mob uses
-> a bundled vanilla skin. Adding skins only ever *adds* to the 30 % pool.
+> If the registry is **empty**, the 40 % roll is skipped entirely and every mob uses a bundled vanilla
+> skin. Adding skins only ever *adds* to the 40 % pool.
 
-PlayerMob ships its own built-in pack (a few dozen Mojang-staff and notable-community
-skins in the `playermob` namespace, under
-[`data/playermob/playermob_skins/`](https://github.com/bh679/playermob-mc/tree/main/common/src/main/resources/data/playermob/playermob_skins)).
-Your datapack entries are merged in alongside them. Because entries are keyed by file
-path, you can also **override** a built-in skin by shipping a file at the same
-`data/playermob/playermob_skins/<name>.json` path.
+PlayerMob ships its own built-in pack (Mojang-staff, streamers, and notable-community skins in the
+`playermob` namespace, under
+[`data/playermob/playermob_skins/`](https://github.com/bh679/playermob-mc/tree/main/src/main/resources/data/playermob/playermob_skins)).
+Your datapack entries are merged in alongside them; the combined pool is **de-duplicated by texture URL**,
+so the same skin coming from two places only appears once.
 
 ---
 
-## Getting a texture URL
+## Wide vs slim arms
 
-The `textureUrl` is the pre-resolved, content-hashed URL Mojang's CDN serves a skin
-PNG from — e.g.:
-
-```
-http://textures.minecraft.net/texture/fd82a31be355fae3842af8a66a208df602230a0fc748c7453e491e08377eb4c2
-```
-
-These URLs are **immutable** (the hash *is* the content), which is exactly why
-PlayerMob stores the URL rather than a username: it never has to hit Mojang's
-rate-limited session API at runtime. You can obtain one by:
-
-- Decoding the base64 `textures` property from a player's profile
-  (`https://sessionserver.mojang.com/session/minecraft/profile/<uuid>?unsigned=false`),
-  or
-- Using any "Minecraft skin URL" lookup tool / site, or
-- Pointing it at any publicly-hosted 64×64 skin PNG that Mojang's texture server
-  serves (custom skins work, not just real players').
-
-> **Snapshot semantics.** The URL is a snapshot. If the real player later changes
-> their skin, your entry keeps showing the old one until you update the URL. For most
-> packs that's fine.
+Both arm variants render correctly: the renderer bakes a wide and a slim player model and swaps per-mob.
+A `"slim"` entry (or a `playerName` whose skin is slim) draws with Alex-style 3-pixel arms. For
+`playerName` entries the variant is detected automatically, so you usually don't need the `model` field
+at all.
 
 ---
 
-## The wide / slim caveat
+## Pinning a skin in-game
 
-The `model` field is parsed and stored, but **v0.15.0 always renders with the wide
-(`PlayerModel`) arms.** A `"slim"` entry is accepted by the loader and remembered,
-but renders with slightly-thick (wide) arms today. True slim-model swapping is a
-planned follow-up. Author `slim` entries if you want them future-proofed — just know
-they look wide for now.
+To put a specific player's skin on a specific mob — without datapacks or the random roll — use the
+command (op-only):
+
+```
+/playermob summon <displayName> [<pos>] [<friendliness>] [<fightFlight>]
+```
+
+- **`<displayName>`** — the username (or UUID) whose skin the mob wears.
+- **`<pos>`** — where to spawn (vanilla coordinate syntax, e.g. `~ ~ ~` or `100 64 -200`). Defaults to
+  the command source's position.
+- **`<friendliness>` / `<fightFlight>`** — the mob's two locked traits, `0–10`. Optional; each defaults
+  to a random roll. Because the position comes first, use `~ ~ ~` to set traits "here" — exactly like
+  vanilla `/summon <entity> [pos] [nbt]`.
+
+The mob appears immediately wearing a rolled skin, then flips to the named player's skin a moment later
+once it resolves (or keeps the rolled skin if the name can't be resolved). Examples:
+
+```
+/playermob summon Notch
+/playermob summon Dinnerbone ~ ~ ~ 9 2      # friendly (9), stands its ground (2)
+/playermob summon jeb_ 100 64 -200
+```
+
+---
+
+## For mod developers
+
+Two public, server-side hooks in `games.brennan.playermob.compat` / `…skin`:
+
+**Inject skins into the pool** — implement `SkinSource` and register it from your loader entry point
+(guarded by `ModList.isLoaded("playermob")` / Fabric's equivalent):
+
+```java
+SkinSources.register(() -> List.of(
+    new PlayerMobSkin("MyHero", "http://textures.minecraft.net/texture/abc…", SkinModel.WIDE)));
+```
+
+Return **fully-resolved** entries (real texture URL + arm model). Your skins are unioned with the
+datapack pool (de-duplicated by URL). Call `SkinSources.refresh()` if your source's contents change.
+
+**Resolve a name yourself** — if you want to build entries from usernames, use the same resolver the
+datapack path uses (off-thread, cached, server-thread callback):
+
+```java
+PlayerSkinResolver.resolveAsync(server, "Notch", opt ->
+    opt.ifPresent(r -> { /* r.url(), r.slim() — cache + supply via your SkinSource */ }));
+```
+
+Never block in `SkinSource.skins()` — resolve ahead of time and return from local state.
 
 ---
 
@@ -107,21 +198,24 @@ they look wide for now.
 
 | Symptom | Cause / fix |
 |---|---|
-| No custom skins ever appear | Only ~30 % of mobs use a URL skin — spawn a handful. Confirm the datapack is enabled and you ran `/reload`. |
-| One entry never appears | Check the server log for a `[playermob] skipping invalid skin …` WARN — usually a blank/missing `displayName` or `textureUrl`. |
-| Skin shows as the default Steve/Alex | The texture URL didn't resolve (bad hash, or not a Mojang-served texture). |
-| `[playermob] loaded N skin(s)` count looks low | That log line (emitted on every reload) is the count actually accepted — compare it to how many files you shipped. |
+| No custom skins ever appear | Only ~40 % of mobs use a pool skin — spawn a handful. Confirm the datapack is enabled and you ran `/reload`. |
+| One entry never appears | Check the server log for `[playermob] skipping invalid skin …` (blank/missing fields) or, for a name entry, that it resolved (server online, name spelled right). |
+| A `playerName` entry shows the default Steve/Alex | The name didn't resolve — unknown username, or the server has no internet. Use a `textureUrl` entry for offline packs. |
+| Skin "pops in" a moment after spawn | Expected for name entries — the skin resolves asynchronously and applies when ready. |
+| Reload count looks low | `[playermob] loaded N skin URL(s), M name(s) pending resolution` reports what was accepted — compare to how many files you shipped. |
 
 ---
 
 ## Under the hood
 
-- Loader: [`PlayerMobSkinReloadListener`](https://github.com/bh679/playermob-mc/blob/main/common/src/main/java/games/brennan/playermob/skin/PlayerMobSkinReloadListener.java)
+- Loader: [`PlayerMobSkinReloadListener`](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/skin/PlayerMobSkinReloadListener.java)
   (`SimpleJsonResourceReloadListener`, folder `playermob_skins`).
-- Schema/codec: [`PlayerMobSkin`](https://github.com/bh679/playermob-mc/blob/main/common/src/main/java/games/brennan/playermob/skin/PlayerMobSkin.java)
-  + [`SkinModel`](https://github.com/bh679/playermob-mc/blob/main/common/src/main/java/games/brennan/playermob/skin/SkinModel.java).
-- Registry: [`PlayerMobSkinRegistry`](https://github.com/bh679/playermob-mc/blob/main/common/src/main/java/games/brennan/playermob/skin/PlayerMobSkinRegistry.java)
+- Datapack schema/codec: [`PlayerMobSkinEntry`](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/skin/PlayerMobSkinEntry.java)
+  + [`SkinModel`](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/skin/SkinModel.java).
+- Name resolver: [`PlayerSkinResolver`](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/skin/PlayerSkinResolver.java).
+- Registry / pool: [`PlayerMobSkinRegistry`](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/skin/PlayerMobSkinRegistry.java)
   (`pickRandom` is what `finalizeSpawn` calls).
+- Modder seam: [`SkinSources`](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/compat/SkinSources.java)
+  + [`SkinSource`](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/compat/SkinSource.java).
 
-Want to pin a *specific* skin on a *specific* mob instead of relying on the random
-roll? Use the `SkinTextureUrl` NBT field — see [[Spawning and NBT]].
+Want to pin a skin via NBT instead? The mob's `SkinTextureUrl` field carries it — see [[Spawning and NBT]].
