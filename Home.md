@@ -44,6 +44,9 @@ Pick the tier that matches how deep you want to go. Everything in tier 1 works
 **without writing or compiling any code**.
 
 ### 1 · No-code (datapacks, commands, map-making)
+- **[[Order Command]]** — `/playermob order <name> <action> …`: direct a PlayerMob to
+  walk, punch, attack, gift, greet, steal, use an item, or place a block against a
+  player, another PlayerMob, a mob type, or coordinates.
 - **[[Custom Skins]]** — add real-player / custom skins by dropping JSON into a
   datapack. No Java, no rebuild.
 - **[[Spawning and NBT]]** — `/summon` and spawn-egg reference: configure

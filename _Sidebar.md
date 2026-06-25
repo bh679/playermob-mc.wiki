@@ -6,6 +6,9 @@
 - [[Developer Setup]]
 - [[Architecture Overview]]
 
+**In-game commands**
+- [[Order Command]]
+
 **No-code (datapacks)**
 - [[Custom Skins]]
 - [[Spawning and NBT]]
