@@ -10,6 +10,7 @@
 - [[Custom Skins]]
 - [[Spawning and NBT]]
 - [[Natural Spawning]]
+- [[Ranged Combat and Ammo]]
 
 **Java API**
 - [[Personality System]]

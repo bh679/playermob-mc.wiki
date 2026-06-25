@@ -51,6 +51,9 @@ Pick the tier that matches how deep you want to go. Everything in tier 1 works
 - **[[Natural Spawning]]** — opt-in wild spawning: a PlayerMob spawns *alongside*
   wild mobs (off by default), tuned via `config/playermob.properties` and the
   `/playermob naturalspawn` commands.
+- **[[Ranged Combat and Ammo]]** — bows/crossbows use inventory ammo (arrows; plus
+  fireworks for crossbows), with the ranged↔melee range switch, the
+  `/playermob unlimitedammo` toggle, and engage-distance config.
 
 ### 2 · Java API (mods that depend on PlayerMob)
 - **[[Developer Setup]]** — clone, build, and declare a dependency on PlayerMob.

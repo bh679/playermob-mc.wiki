@@ -20,6 +20,7 @@ Lower priority number = evaluated first / preempts.
 | 1 | `SkepticalWatchGoal` | **Skeptical**: stop & stare; ready weapon/shield if approached. |
 | 1 | `FriendlyGreetGoal` | **Friendly**: approach, crouch-greet, gift. |
 | 1 | `PlayerMobDoorGoal` | Open (and, if tidy, close) wooden doors on the path. |
+| 2 | `SeekAmmoGoal` | Out of ammo mid-fight: fetch a nearby dropped round (only if the enemy isn't too close). Registered **before** the attack goal so it wins the slot in that narrow case. |
 | 2 | `WeaponAwareAttackGoal` | Combat — crossbow / bow / melee (see below). |
 | 3 | `EatFoodGoal` | Eat from the backpack when hurt. |
 | 3 | `RaidContainersGoal` | Loot chests / barrels / shulkers. |
@@ -72,10 +73,15 @@ thrash the selector), it composes them inside **one** outer `Goal`:
   melee when close); on a weapon change it cleanly `stop()`s the old delegate and
   `start()`s the new one; on `stop()` it reverts to the best melee.
 
+The delegate choice is also **ammo-aware**: a bow/crossbow only routes to its ranged
+delegate while the mob carries ammo that weapon accepts (`hasRangedAmmo`). Out of ammo
+it falls to the melee delegate — or `SeekAmmoGoal` preempts to go fetch a round first
+(see [[Ranged Combat and Ammo]]). So a no-ammo ranged mob never dry-fires.
+
 This **composite-delegate** shape is the reusable lesson: when several vanilla goals
 are mutually exclusive on a condition the selector can't see, wrap them in one goal
 that owns the flags and routes per-tick.
-[Source](https://github.com/bh679/playermob-mc/blob/main/common/src/main/java/games/brennan/playermob/entity/goal/WeaponAwareAttackGoal.java).
+[Source](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/entity/goal/WeaponAwareAttackGoal.java).
 
 ---
 
@@ -103,7 +109,8 @@ Be aware of what's actually open:
 
 | Goal | One-liner |
 |---|---|
-| `WeaponAwareAttackGoal` | Composite crossbow/bow/melee combat. |
+| `WeaponAwareAttackGoal` | Composite crossbow/bow/melee combat (ammo-aware). |
+| `SeekAmmoGoal` | Fetch a nearby dropped round when out of ammo mid-fight. |
 | `FleeFromCategoryGoal` | Shy: flee & hide. |
 | `SkepticalWatchGoal` | Skeptical: stop, stare, ready defence. |
 | `FriendlyGreetGoal` | Friendly: approach, crouch, gift. |

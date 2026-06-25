@@ -94,9 +94,24 @@ The mob keeps a "best of each category" toolkit and switches by range in combat.
 | Method | Notes |
 |---|---|
 | `equipBestMeleeInHand()` | Put the best melee weapon in hand (idle / post-combat). |
-| `equipBestWeaponForTarget(LivingEntity)` | Combat switch: ranged when far, melee when close (with hysteresis). |
+| `equipBestWeaponForTarget(LivingEntity)` | Combat switch: ranged when far (with ammo), melee when close (with hysteresis; distances from config). |
 | `drawWeaponFromBackpack()` | Skeptical "ready a weapon": move first backpack weapon to an empty hand. |
 | `raiseShieldIfHeld()` / `lowerShield()` | Skeptical shield raise/lower. |
+
+### Ranged ammo
+
+Ranged firing draws ammo from the **backpack** (vanilla `Mob.getProjectile` only checks
+the hands), consuming one round per shot. See [[Ranged Combat and Ammo]] for the
+behaviour, config (`requireArrows`), and the `/playermob unlimitedammo` toggle.
+
+| Method | Notes |
+|---|---|
+| `getProjectile(ItemStack weapon)` | Override: returns a copy of the first backpack round the weapon accepts (or empty / a phantom arrow when unlimited-ammo is on). |
+| `hasRangedAmmo(ItemStack weapon)` | Can the mob fire `weapon` now — has accepted ammo, or `requireArrows` is off. |
+| `consumeAmmoForShot()` | Consume one round of the **held** weapon's ammo (called at fire). |
+| `ownsCrossbow()` | Carries a crossbow anywhere (crossbows can fire fireworks). |
+| `bestRangedWeaponStack()` | The best ranged weapon owned, or empty — used by the ammo seek. |
+| `wantsAsAmmo(ItemStack)` | Hoard filter: arrows always, fireworks only if it owns a crossbow. |
 
 Ranged firing is handled via `performRangedAttack(LivingEntity, float)` (bows) and
 `performCrossbowAttack` (`CrossbowAttackMob`). See [[AI Goals]] for the composite
@@ -189,7 +204,19 @@ Enchantment-aware equipment decisions (vanilla's comparator only sees base damag
 | `isRipeFoodCrop(BlockState)` | A fully-grown carrot/potato/beetroot. |
 | `isHuntableFoodAnimal(Entity)` | A non-baby cow/pig/chicken/sheep/rabbit. |
 
+### `RangedAmmo`
+"What ammo does this weapon accept, and consume it from a container." Weapon-aware:
+crossbows take arrows or fireworks, bows take arrows only.
+
+| Method | Purpose |
+|---|---|
+| `isArrow(ItemStack)` / `isFirework(ItemStack)` | Ammo type predicates. |
+| `accepts(ItemStack weapon, ItemStack candidate)` | Does `weapon` accept `candidate` as ammo? |
+| `firstAmmoSlot(Container, ItemStack weapon)` / `hasAmmoFor(Container, ItemStack weapon)` | Locate / test accepted ammo in a container. |
+| `consumeOneAmmo(Container, ItemStack weapon)` | Remove one accepted round (clears the slot at zero). |
+
 Source:
-[`ItemPickupPolicy`](https://github.com/bh679/playermob-mc/blob/main/common/src/main/java/games/brennan/playermob/entity/ItemPickupPolicy.java) ·
-[`EquipmentEvaluator`](https://github.com/bh679/playermob-mc/blob/main/common/src/main/java/games/brennan/playermob/entity/EquipmentEvaluator.java) ·
-[`ForagePolicy`](https://github.com/bh679/playermob-mc/blob/main/common/src/main/java/games/brennan/playermob/entity/ForagePolicy.java)
+[`ItemPickupPolicy`](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/entity/ItemPickupPolicy.java) ·
+[`EquipmentEvaluator`](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/entity/EquipmentEvaluator.java) ·
+[`ForagePolicy`](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/entity/ForagePolicy.java) ·
+[`RangedAmmo`](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/entity/RangedAmmo.java)
