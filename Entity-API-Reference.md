@@ -108,6 +108,7 @@ behaviour, config (`requireArrows`), and the `/playermob unlimitedammo` toggle.
 |---|---|
 | `getProjectile(ItemStack weapon)` | Override: returns a copy of the first backpack round the weapon accepts (or empty / a phantom arrow when unlimited-ammo is on). |
 | `hasRangedAmmo(ItemStack weapon)` | Can the mob fire `weapon` now — has accepted ammo, or `requireArrows` is off. |
+| `hasRangedWeaponWithAmmo()` | Whether this mob is a ranged fighter right now (owns a ranged weapon **and** `hasRangedAmmo` returns true). Per-tick cached. Drives the `rangedAttackRangeMultiplier` bonus in `reactionToward`. |
 | `consumeAmmoForShot()` | Consume one round of the **held** weapon's ammo (called at fire). |
 | `ownsCrossbow()` | Carries a crossbow anywhere (crossbows can fire fireworks). |
 | `bestRangedWeaponStack()` | The best ranged weapon owned, or empty — used by the ammo seek. |

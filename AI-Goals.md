@@ -56,6 +56,11 @@ candidate -> personalityToward(candidate) == Personality.AGGRESSIVE
 [[Soft-Dependency Integrations]]. A central sweep in `customServerAiStep` also drops
 a target that wanders off the train.
 
+The **acquisition radius** used by this goal is the mob's trait-based distance from `DispositionResolver`,
+optionally scaled by `attackRangeMultiplier` (applies to all mobs) and `rangedAttackRangeMultiplier`
+(applies on top when the mob carries a ranged weapon with ammo, default ×2). See
+[[Ranged Combat and Ammo]] for the config knobs.
+
 ---
 
 ## The pattern worth copying: `WeaponAwareAttackGoal`

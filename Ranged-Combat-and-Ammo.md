@@ -2,9 +2,52 @@
 
 A PlayerMob carrying a bow or crossbow uses it **at range** and switches to **melee up close** — and it fires
 only while it carries ammo it can actually use, spending one round per shot. Out of ammo, it grabs nearby loose
-ammo or falls back to melee. Tunable from `config/playermob.properties` and live with `/playermob unlimitedammo`.
+ammo or falls back to melee. Armed ranged mobs also **acquire targets from farther out** than melee mobs do, with
+the distance multiplier configurable. All behaviour is tunable from `config/playermob.properties`.
 
 > **Added in v0.58.0.** Earlier versions fired bows and crossbows with unlimited ammo and never consumed arrows.
+> The attack-acquisition range bonus was added in the same release.
+
+---
+
+## Attack-acquisition range: ranged mobs engage from farther out
+
+An aggressive mob's **attack-acquisition radius** (how far away it will decide to fight) is normally determined
+by its traits — friendliness and fightFlight — via `DispositionResolver`. When a mob has a ranged weapon
+**and carries ammo for it**, that radius is multiplied so it opens fire from further away than a melee mob would.
+
+Two config multipliers drive this (both live in `playermob.properties`):
+
+| Multiplier | Default | Effect |
+|---|:-:|---|
+| `attackRangeMultiplier` | `1.0` | Global scale on the trait-based attack radius for **all** aggressive PlayerMobs. 1.0 = unchanged. |
+| `rangedAttackRangeMultiplier` | `2.0` | **Extra** scale applied on top only when the mob holds a ranged weapon **with ammo**. Default ×2. |
+
+**Effective ranged reach = `attackRangeMultiplier × rangedAttackRangeMultiplier`** — so with defaults, a
+ranged-armed mob engages at twice the distance a melee mob of identical traits would.
+
+- **Only FIGHT acquisition is widened.** FLEE range, WATCH range, and GREET are unaffected — a timid mob with a
+  bow still only bolts at its normal close-range threshold, not sooner.
+- **Respects `requireArrows`.** If `requireArrows=false` (unlimited ammo), a ranged-armed mob always gets the
+  bonus. If `requireArrows=true` (the default), it only gets the bonus while it actually carries matching ammo.
+- **Clamped to `[0, 64]`.** Setting either multiplier to `0` fully disables proactive distance-attack (the mob
+  still retaliates when hurt). Values above 64 are clamped.
+
+```properties
+# Default: all mobs unchanged, ranged mobs engage at 2× the trait distance
+attackRangeMultiplier=1.0
+rangedAttackRangeMultiplier=2.0
+
+# Server wants aggressive snipers — all mobs 1.5×, ranged 4× (= 6× overall for ranged)
+attackRangeMultiplier=1.5
+rangedAttackRangeMultiplier=4.0
+
+# Disable the ranged bonus entirely, keep melee unchanged
+rangedAttackRangeMultiplier=1.0
+```
+
+> **Note:** Acquisition range is also capped by the mob's `FOLLOW_RANGE` attribute and line-of-sight — no
+> matter how large the multiplier, the mob can't see through walls or beyond its attribute cap.
 
 ---
 
@@ -78,6 +121,8 @@ Edit `config/playermob.properties` (created on first run, in the server/world co
 
 | Key | Default | Effect |
 |---|:-:|---|
+| `attackRangeMultiplier` | `1.0` | Global scale on the trait-based attack-acquisition distance for **all** aggressive PlayerMobs. 1.0 = unchanged. Clamped to `[0, 64]`. |
+| `rangedAttackRangeMultiplier` | `2.0` | Extra scale applied on top of `attackRangeMultiplier` when a mob holds a ranged weapon with ammo. Default ×2, so ranged mobs engage at twice the usual trait distance. Clamped to `[0, 64]`. |
 | `requireArrows` | `true` | `true` = ranged weapons consume inventory ammo and can't fire when empty. `false` = **global unlimited ammo** (vanilla behaviour — never consumes, always fires). |
 | `seekArrowsWhenEmpty` | `true` | When `true`, an out-of-ammo mob fetches nearby loose ammo (if the enemy isn't too close) before falling back to melee. `false` = always melee when empty. No effect when `requireArrows=false`. |
 | `rangedEngageDistance` | `8.0` | Blocks beyond which the mob prefers a ranged weapon. |
