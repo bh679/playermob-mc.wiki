@@ -47,8 +47,10 @@ Pick the tier that matches how deep you want to go. Everything in tier 1 works
 - **[[Order Command]]** — `/playermob order <name> <action> …`: direct a PlayerMob to
   walk, punch, attack, gift, greet, steal, use an item, or place a block against a
   player, another PlayerMob, a mob type, or coordinates.
+- **[[Skin Sources]]** — where PlayerMob skins come from (bundled / online / your
+  own local folder) and how to turn each source on or off.
 - **[[Custom Skins]]** — add real-player / custom skins by dropping JSON into a
-  datapack. No Java, no rebuild.
+  datapack, or your own PNGs into `config/playermob/skins`. No Java, no rebuild.
 - **[[Spawning and NBT]]** — `/summon` and spawn-egg reference: configure
   personality, skin, equipment, and door behaviour via NBT.
 - **[[Natural Spawning]]** — opt-in wild spawning: a PlayerMob spawns *alongside*

@@ -1,5 +1,9 @@
 # Custom Skins
 
+> **New:** want to drop your own PNG skins in a folder instead of a datapack? See
+> **[[Skin Sources]]** → *Local skin folder*. This page covers the **online / datapack** source, and
+> [[Skin Sources]] is the overview of all three sources and how to toggle them.
+
 PlayerMob loads its real-player skins from datapack JSON, using the same mechanism vanilla uses for
 loot tables and recipes. **You can add skins with a datapack — no Java, no rebuild, no resource
 pack.** There are three ways to grow the pool:
@@ -110,14 +114,18 @@ reload or a spawn. Practical implications:
 
 ## How skin selection works
 
-Every PlayerMob rolls its look once, at spawn. There are **two** skin systems:
+Every PlayerMob rolls its look once, at spawn. There are **three** skin sources (see [[Skin Sources]]
+for the full picture and the on/off toggles):
 
-1. **Bundled vanilla skins** — the 9 default Minecraft player skins (`SKIN_COUNT = 9`). Every mob always
-   rolls one of these as its base (and as a safe fallback for old clients).
-2. **Datapack / resolved / mod skins** — the entries you add here, pooled in `PlayerMobSkinRegistry`.
+1. **Bundled** skins — the built-in defaults. Every mob always rolls one as its base (and as a safe
+   fallback for old clients).
+2. **Online** skins — the datapack / resolved / mod entries described on this page, pooled in
+   `PlayerMobSkinRegistry`.
+3. **Local** skins — PNGs you drop in `config/playermob/skins` (see [[Skin Sources]]).
 
 With probability **~40 %** (`URL_SKIN_CHANCE = 0.40f`) a freshly-spawned mob *overrides* its bundled
-skin with a random entry from the registry; the other **~60 %** keep a vanilla default. So most mobs
+skin with a random entry from the combined **online + local** pool; the other **~60 %** keep a bundled
+default. So most mobs
 read as "a player" at a glance, with recognisable custom skins as the occasional standout.
 
 > If the registry is **empty**, the 40 % roll is skipped entirely and every mob uses a bundled vanilla
@@ -149,7 +157,9 @@ command (op-only):
 /playermob summon <displayName> [<pos>] [<friendliness>] [<fightFlight>]
 ```
 
-- **`<displayName>`** — the username (or UUID) whose skin the mob wears.
+- **`<displayName>`** — the username (or UUID) whose skin the mob wears. If it instead matches a
+  **local-folder** skin name (a PNG in `config/playermob/skins`), the mob wears that local skin — see
+  [[Skin Sources]].
 - **`<pos>`** — where to spawn (vanilla coordinate syntax, e.g. `~ ~ ~` or `100 64 -200`). Defaults to
   the command source's position.
 - **`<friendliness>` / `<fightFlight>`** — the mob's two locked traits, `0–10`. Optional; each defaults

@@ -10,6 +10,7 @@
 - [[Order Command]]
 
 **No-code (datapacks)**
+- [[Skin Sources]]
 - [[Custom Skins]]
 - [[Spawning and NBT]]
 - [[Natural Spawning]]
