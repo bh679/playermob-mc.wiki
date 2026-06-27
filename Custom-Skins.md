@@ -123,13 +123,14 @@ for the full picture and the on/off toggles):
    `PlayerMobSkinRegistry`.
 3. **Local** skins — PNGs you drop in `config/playermob/skins` (see [[Skin Sources]]).
 
-With probability **~40 %** (`URL_SKIN_CHANCE = 0.40f`) a freshly-spawned mob *overrides* its bundled
-skin with a random entry from the combined **online + local** pool; the other **~60 %** keep a bundled
-default. So most mobs
-read as "a player" at a glance, with recognisable custom skins as the occasional standout.
+With the **custom-skin chance** (`customSkinChance`, default **0.4** ≈ 40 %) a freshly-spawned mob
+*overrides* its bundled skin with a random entry from the combined **online + local** pool; the rest
+keep a bundled default. So by default most mobs read as "a player" at a glance, with recognisable
+custom skins as the occasional standout. You can tune that frequency (`0.0`–`1.0`) — see
+**[[Skin Sources]] → Custom-skin chance**.
 
-> If the registry is **empty**, the 40 % roll is skipped entirely and every mob uses a bundled vanilla
-> skin. Adding skins only ever *adds* to the 40 % pool.
+> If the registry is **empty**, the override roll is skipped entirely and every mob uses a bundled
+> vanilla skin. Adding skins only ever *adds* to the override pool.
 
 PlayerMob ships its own built-in pack (Mojang-staff, streamers, and notable-community skins in the
 `playermob` namespace, under
@@ -208,7 +209,7 @@ Never block in `SkinSource.skins()` — resolve ahead of time and return from lo
 
 | Symptom | Cause / fix |
 |---|---|
-| No custom skins ever appear | Only ~40 % of mobs use a pool skin — spawn a handful. Confirm the datapack is enabled and you ran `/reload`. |
+| No custom skins ever appear | By default only ~40 % of mobs use a pool skin — spawn a handful, or raise the [custom-skin chance](Skin-Sources#custom-skin-chance) (`/playermob skin chance 1.0`). Confirm the datapack is enabled and you ran `/reload`. |
 | One entry never appears | Check the server log for `[playermob] skipping invalid skin …` (blank/missing fields) or, for a name entry, that it resolved (server online, name spelled right). |
 | A `playerName` entry shows the default Steve/Alex | The name didn't resolve — unknown username, or the server has no internet. Use a `textureUrl` entry for offline packs. |
 | Skin "pops in" a moment after spawn | Expected for name entries — the skin resolves asynchronously and applies when ready. |
