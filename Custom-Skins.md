@@ -12,6 +12,8 @@ pack.** There are three ways to grow the pool:
 - **[Datapack — by player name](#option-b--by-player-name-auto-resolve)** *(new)* — just name a player; PlayerMob
   resolves their skin for you.
 - **[`/playermob summon`](#pinning-a-skin-in-game)** — spawn a single mob wearing a named player's skin.
+- **`SkinPlayerName` NBT** *(new)* — the same name-resolve, but via raw `/summon ... {...}` so it
+  composes with any other NBT in one command. See [[Spawning and NBT]].
 
 Modders can also feed skins in programmatically — see [For mod developers](#for-mod-developers).
 
@@ -229,4 +231,6 @@ Never block in `SkinSource.skins()` — resolve ahead of time and return from lo
 - Modder seam: [`SkinSources`](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/compat/SkinSources.java)
   + [`SkinSource`](https://github.com/bh679/playermob-mc/blob/main/src/main/java/games/brennan/playermob/compat/SkinSource.java).
 
-Want to pin a skin via NBT instead? The mob's `SkinTextureUrl` field carries it — see [[Spawning and NBT]].
+Want to pin a skin via NBT instead? The mob's `SkinTextureUrl` field carries a pre-resolved URL, or
+`SkinPlayerName` resolves a player name for you (same as `/playermob summon`, but composable with any
+other NBT in one `/summon` command) — see [[Spawning and NBT]].

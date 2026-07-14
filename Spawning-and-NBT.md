@@ -26,11 +26,32 @@ NBT like `Health`, `HandItems`, etc.).
 | `VillagerPersonality` | int | `0`–`4` | Disposition toward **villagers & wandering traders**. |
 | `SkinIndex` | int | `0`–`8` | Which of the 9 bundled vanilla skins to wear. Out-of-range → `0`. |
 | `SkinTextureUrl` | string | Mojang texture URL | Pin a specific URL skin (overrides `SkinIndex` visually). |
+| `SkinPlayerName` | string | player name or UUID | Wear that player's **real, current skin** — resolved off-thread (or a matching local-folder file, resolved instantly) once the mob is added to the world. Ignored if `SkinTextureUrl`/`SkinIndex` is also present (an explicit URL always wins). |
 | `SkinSlim` | bool | `0` / `1` | Marks the URL skin as slim. *(Renders wide in v0.15.0 — see [[Custom Skins]].)* |
 | `ClosesDoors` | bool | `0` / `1` | `1` = closes wooden doors behind itself; `0` = leaves them open. |
 
 Standard vanilla mob NBT works too — `HandItems`, `ArmorItems`, `Health`,
 `CustomName`, `NoAI`, and so on.
+
+> ⚠️ **`attributes` is lowercase.** Vanilla's own attribute-list tag is `attributes` (not
+> `Attributes`) on the versions this mod targets — e.g. `{attributes:[{id:"minecraft:generic.scale",base:2.0}]}`.
+> `/summon` silently drops unrecognized top-level keys instead of erroring, so a capitalized
+> `Attributes:[...]` looks like it worked but is quietly ignored — check with
+> `/data get entity <mob> attributes` if a value you set isn't taking effect.
+
+### Summon a mob wearing a named player's skin, with any other NBT
+
+`SkinPlayerName` composes with everything else on this page — one command, any combination:
+
+```mcfunction
+/summon playermob:player_mob ~ ~1 ~ {SkinPlayerName:"Notch", CustomName:'"Notch"', Friendliness:10, attributes:[{id:"minecraft:generic.scale",base:2.0}]}
+```
+
+The mob appears immediately on a rolled fallback skin, then flips to Notch's real skin a moment
+later once the async lookup resolves (or keeps the fallback if the name can't be resolved — same
+behaviour as `/playermob summon`, see [[Custom Skins]]). Note that `SkinPlayerName` **doesn't set a
+nameplate by itself** — add `CustomName` too if you want the mob targetable by name (e.g. via
+`/playermob order`).
 
 ### Personality ordinals
 
