@@ -186,6 +186,16 @@ normal held-item layer, not this one.
 Server owners can hide it with `carriedGear=false` in `config/playermob.properties`,
 or for the session with `/playermob carriedgear off`.
 
+**Per-mob limit (0.119.0+).** `CarriedGearLimit` caps how many of a mob's backpack gear
+items show (each arrow stack counts as one; food, blocks and other items never count).
+Leave it out to show everything; `0` hides all of it. Which items show is picked once
+per mob, seeded by its UUID, so the same mob always wears the same ones. From Java:
+`PlayerMobEntity#setCarriedGearLimit(int)` (`-1` = no limit).
+
+```mcfunction
+/summon playermob:player_mob ~ ~ ~ {CarriedGearLimit:2,Inventory:[{id:"minecraft:iron_sword",count:1},{id:"minecraft:shield",count:1},{id:"minecraft:iron_pickaxe",count:1},{id:"minecraft:arrow",count:16}]}
+```
+
 ---
 
 ## Related
