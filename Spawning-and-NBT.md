@@ -158,6 +158,34 @@ Or equip at summon time with vanilla `HandItems` / `ArmorItems`:
 > so equipping armor noticeably changes its survivability. Full attribute defaults
 > are in [[Entity API Reference]].
 
+### Backpack gear shown on the body (0.118.0+)
+
+A PlayerMob also has an 8-slot backpack (`Inventory` NBT). Gear in it is drawn on
+the mob's body, so you can see what it carries:
+
+| Backpack item | Where it shows |
+|---|---|
+| Swords, bows, crossbows, tridents, maces (spears on 26.x) | Crossed on the back, first two only |
+| Shield | Flat on the back, over the weapons |
+| Banner | Behind the head |
+| Pickaxes, axes, shovels, hoes | At the thighs, first two only |
+| Arrows (any) | Quiver at the shoulder; spectral arrows win |
+
+```mcfunction
+/summon playermob:player_mob ~ ~ ~ {Inventory:[{id:"minecraft:iron_sword",count:1},{id:"minecraft:shield",count:1},{id:"minecraft:iron_pickaxe",count:1},{id:"minecraft:arrow",count:16}]}
+```
+
+**Modded items** show too. On 1.20.1 / 1.21.1 an item qualifies when its class extends
+the vanilla one (`SwordItem`, `DiggerItem`, `BowItem`, `CrossbowItem`, `TridentItem`,
+`MaceItem`, `ShieldItem`, `BannerItem`, `ArrowItem`). On 26.x, where swords and tools
+are data-driven, it qualifies when it is in the vanilla item tag (`#minecraft:swords`,
+`#minecraft:pickaxes`, `#minecraft:axes`, `#minecraft:shovels`, `#minecraft:hoes`,
+`#minecraft:spears`). The rest still go by class. Items in the hands are drawn by the
+normal held-item layer, not this one.
+
+Server owners can hide it with `carriedGear=false` in `config/playermob.properties`,
+or for the session with `/playermob carriedgear off`.
+
 ---
 
 ## Related
